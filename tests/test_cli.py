@@ -11,7 +11,9 @@ import pytest
     ("command", "suffix", "page_count"),
     [("crop", "cropped", 3), ("blank", "blank", 5), ("booklet", "booklet", 2), ("auto", "auto", 2)],
 )
-def test_cli_accepts_paths_with_spaces_and_japanese(tmp_path, command, suffix, page_count):
+def test_cli_accepts_paths_with_spaces_and_japanese(
+    tmp_path, monkeypatch, command, suffix, page_count
+):
     folder = tmp_path / "印刷 資料"
     folder.mkdir()
     source = folder / "入力 ファイル.pdf"
@@ -27,6 +29,8 @@ def test_cli_accepts_paths_with_spaces_and_japanese(tmp_path, command, suffix, p
     if command == "auto":
         intermediate.write_bytes(b"existing file")
 
+    # Reproduce a redirected Windows stream with a legacy encoding on all runners.
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252:strict")
     result = subprocess.run(
         [sys.executable, "-m", "pdf_imposer", command, str(source)],
         cwd=folder,
