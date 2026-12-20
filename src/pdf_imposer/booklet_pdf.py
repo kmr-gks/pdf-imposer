@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import BinaryIO, Optional, Tuple, Union
 
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 
@@ -48,9 +48,11 @@ def _place_page_into_slot(
     sheet.merge_transformed_page(src_page, t)
 
 
-def create_booklet_pdf(input_path: str, output_path: str) -> None:
+def create_booklet_pdf(input_path: Union[str, BinaryIO], output_path: str) -> None:
     """
     Create a booklet-imposed PDF (2-up) from an input PDF.
+
+    The input can be a file path or a seekable binary stream.
 
     Output:
     - Each output page is a "sheet side" (landscape) containing 2 logical pages (left/right).

@@ -1,6 +1,7 @@
 """Command-line interface for PDF Imposer."""
 
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import click
@@ -30,6 +31,15 @@ def _default_output_path(input_pdf: str, suffix: str) -> str:
     return str(output_path)
 
 
+def _echo(message: str, *, err: bool = False) -> None:
+    try:
+        click.echo(message, err=err)
+    except UnicodeEncodeError as error:
+        # Redirected Windows streams can use a code page that cannot display the path.
+        escaped_message = message.encode(error.encoding, errors="backslashreplace")
+        click.echo(escaped_message.decode(error.encoding), err=err)
+
+
 @main.command()
 @click.argument("input_pdf", type=click.Path(exists=True, dir_okay=False))
 @click.argument("output_pdf", required=False, type=click.Path(dir_okay=False))
@@ -49,11 +59,11 @@ def crop(input_pdf, output_pdf, margin):
     if output_pdf is None:
         output_pdf = _default_output_path(input_pdf, "cropped")
     try:
-        click.echo(f"Cropping {input_pdf}...")
+        _echo(f"Cropping {input_pdf}...")
         crop_pdf(input_pdf, output_pdf, margin=margin)
-        click.echo(f"Cropped PDF saved to {output_pdf}")
+        _echo(f"Cropped PDF saved to {output_pdf}")
     except Exception as e:
-        click.echo(f"Error: {e}", err=True)
+        _echo(f"Error: {e}", err=True)
         sys.exit(1)
 
 
@@ -71,11 +81,11 @@ def booklet(input_pdf, output_pdf):
     if output_pdf is None:
         output_pdf = _default_output_path(input_pdf, "booklet")
     try:
-        click.echo(f"Creating booklet from {input_pdf}...")
+        _echo(f"Creating booklet from {input_pdf}...")
         create_booklet_pdf(input_pdf, output_pdf)
-        click.echo(f"Booklet PDF saved to {output_pdf}")
+        _echo(f"Booklet PDF saved to {output_pdf}")
     except Exception as e:
-        click.echo(f"Error: {e}", err=True)
+        _echo(f"Error: {e}", err=True)
         sys.exit(1)
 
 
@@ -96,11 +106,11 @@ def blank(input_pdf, output_pdf):
         output_pdf = _default_output_path(input_pdf, "blank")
 
     try:
-        click.echo(f"Inserting blank pages into {input_pdf}...")
+        _echo(f"Inserting blank pages into {input_pdf}...")
         insert_blank_pages(input_pdf, output_pdf)
-        click.echo(f"Blank-inserted PDF saved to {output_pdf}")
+        _echo(f"Blank-inserted PDF saved to {output_pdf}")
     except Exception as e:
-        click.echo(f"Error: {e}", err=True)
+        _echo(f"Error: {e}", err=True)
         sys.exit(1)
 
 
@@ -122,26 +132,20 @@ def auto(input_pdf, output_pdf, margin):
     """
     if output_pdf is None:
         output_pdf = _default_output_path(input_pdf, "auto")
-    # Create temporary file for intermediate result
-    temp_path = Path(output_pdf).with_suffix(".tmp.pdf")
 
     try:
-        click.echo(f"Processing {input_pdf}...")
-        click.echo("Step 1: Cropping...")
-        crop_pdf(input_pdf, str(temp_path), margin=margin)
+        _echo(f"Processing {input_pdf}...")
+        with BytesIO() as cropped_pdf:
+            _echo("Step 1: Cropping...")
+            crop_pdf(input_pdf, cropped_pdf, margin=margin)
 
-        click.echo("Step 2: Creating booklet...")
-        create_booklet_pdf(str(temp_path), output_pdf)
+            _echo("Step 2: Creating booklet...")
+            cropped_pdf.seek(0)
+            create_booklet_pdf(cropped_pdf, output_pdf)
 
-        # Clean up temporary file
-        temp_path.unlink()
-
-        click.echo(f"Processed PDF saved to {output_pdf}")
+        _echo(f"Processed PDF saved to {output_pdf}")
     except Exception as e:
-        # Clean up temporary file if it exists
-        if temp_path.exists():
-            temp_path.unlink()
-        click.echo(f"Error: {e}", err=True)
+        _echo(f"Error: {e}", err=True)
         sys.exit(1)
 
 
