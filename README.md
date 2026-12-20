@@ -1,6 +1,6 @@
 # pdf-imposer
 
-A Python tool to optimize PDFs for printing on macOS and Windows. This tool provides utilities to crop PDFs, create booklet-formatted PDFs, and run automated processing pipelines.
+A command-line tool to optimize PDFs for printing on Windows, macOS, and Linux. It can crop PDFs, create booklet-formatted PDFs, and combine both operations.
 
 ## Features
 
@@ -11,39 +11,42 @@ A Python tool to optimize PDFs for printing on macOS and Windows. This tool prov
 
 ## Installation
 
+Use [pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html) to install `pdf-imposer` on your PATH. Install Git before running the GitHub install command below.
+
 ### Windows (PowerShell)
 
-Install 64-bit Python 3 and Git for Windows, then run these commands in PowerShell:
+With 64-bit Python 3 installed, run:
 
 ```powershell
-git clone https://github.com/kmr-gks/pdf-imposer.git
-cd pdf-imposer
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\python.exe -m pdf_imposer --help
+py -m pip install --user pipx
+py -m pipx ensurepath
 ```
 
-Quote paths that contain spaces. For example, to crop and impose a PDF for booklet printing:
+### macOS
 
-```powershell
-.\.venv\Scripts\python.exe -m pdf_imposer auto ".\印刷資料\入力 ファイル.pdf" ".\印刷資料\印刷用.pdf"
+```sh
+brew install pipx
+pipx ensurepath
 ```
 
-The installed `pdf-imposer` command is also available at `.\.venv\Scripts\pdf-imposer.exe`.
+### Linux
 
-### macOS and Linux
+On Debian and Ubuntu releases that package pipx, use the following commands. For other distributions, see the [pipx installation guide](https://pipx.pypa.io/stable/how-to/install-pipx.html#linux).
 
-```bash
-git clone https://github.com/kmr-gks/pdf-imposer.git
-cd pdf-imposer
-pip install -e .
+```sh
+sudo apt install pipx
+pipx ensurepath
 ```
 
-### For development
+### Install and run
 
-```bash
-pip install -e ".[dev]"
+Open a new terminal so the updated PATH takes effect. This command works in PowerShell and in macOS and Linux terminals:
+
+```text
+pipx install git+https://github.com/kmr-gks/pdf-imposer.git
 ```
+
+After installation, run `pdf-imposer --help` or use the commands below from any directory.
 
 ## Usage
 
@@ -64,10 +67,17 @@ pdf-imposer crop input.pdf output-cropped.pdf --margin 20
 
 ### Booklet command
 
-Reorder pages for booklet-style printing (double-sided, fold in half):
+Reorder pages for booklet-style printing (double-sided, fold in half). This creates `file-booklet.pdf` next to the input:
 
 ```bash
+pdf-imposer booklet file.pdf
+```
+
+To choose an output path, pass it as the second argument. Quote paths that contain spaces:
+
+```text
 pdf-imposer booklet input.pdf output-booklet.pdf
+pdf-imposer booklet "印刷資料/入力 ファイル.pdf" "印刷資料/印刷用.pdf"
 ```
 
 This command:
@@ -117,16 +127,18 @@ When folded, you read: 1, 2, 3, 4.
 
 ## Development
 
-### Test and Linting 
+Install the development dependencies in an active virtual environment:
 
-```bash
-pytest && ruff check . && ruff format .
+```text
+pip install -e ".[dev]"
 ```
 
-### Running from source
+Run the tests and lint checks:
 
-```bash
-pip3 install -e . --break-system-packages
+```text
+pytest
+ruff check .
+ruff format --check .
 ```
 
 ## Requirements
