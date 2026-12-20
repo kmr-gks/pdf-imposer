@@ -11,7 +11,27 @@ A Python tool to optimize PDFs for printing on macOS and Windows. This tool prov
 
 ## Installation
 
-### From source
+### Windows (PowerShell)
+
+Install 64-bit Python 3 and Git for Windows, then run these commands in PowerShell:
+
+```powershell
+git clone https://github.com/kmr-gks/pdf-imposer.git
+cd pdf-imposer
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\python.exe -m pdf_imposer --help
+```
+
+Quote paths that contain spaces. For example, to crop and impose a PDF for booklet printing:
+
+```powershell
+.\.venv\Scripts\python.exe -m pdf_imposer auto ".\印刷資料\入力 ファイル.pdf" ".\印刷資料\印刷用.pdf"
+```
+
+The installed `pdf-imposer` command is also available at `.\.venv\Scripts\pdf-imposer.exe`.
+
+### macOS and Linux
 
 ```bash
 git clone https://github.com/kmr-gks/pdf-imposer.git
