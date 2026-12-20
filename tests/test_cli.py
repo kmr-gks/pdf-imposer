@@ -1,7 +1,7 @@
 """Exercise the installed CLI with real PDF files on each CI platform."""
 
+import shutil
 import subprocess
-import sys
 
 import fitz
 import pytest
@@ -14,6 +14,8 @@ import pytest
 def test_cli_accepts_paths_with_spaces_and_japanese(
     tmp_path, monkeypatch, command, suffix, page_count
 ):
+    launcher = shutil.which("pdf-imposer")
+    assert launcher is not None, "Install pdf-imposer and add its launcher to PATH before testing"
     folder = tmp_path / "印刷 資料"
     folder.mkdir()
     source = folder / "入力 ファイル.pdf"
@@ -32,7 +34,7 @@ def test_cli_accepts_paths_with_spaces_and_japanese(
     # Reproduce a redirected Windows stream with a legacy encoding on all runners.
     monkeypatch.setenv("PYTHONIOENCODING", "cp1252:strict")
     result = subprocess.run(
-        [sys.executable, "-m", "pdf_imposer", command, str(source)],
+        [launcher, command, source.name],
         cwd=folder,
         capture_output=True,
         timeout=30,
