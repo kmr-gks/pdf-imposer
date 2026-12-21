@@ -50,6 +50,11 @@ jobs:
         with:
           python-version-file: packaging/python-version.txt
           architecture: ${{ matrix.architecture }}
+      - name: Install the desktop runtime and virtual display on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tk8.6 xvfb xauth
       - name: Install build and test dependencies
         run: >
           python -m pip install --only-binary=:all: -r packaging/requirements.txt ".[dev]"
@@ -57,12 +62,33 @@ jobs:
         run: >
           python -m PyInstaller --clean --noconfirm --onefile --name pdf-imposer
           src/pdf_imposer/__main__.py
+      - name: Build the desktop executable
+        if: runner.os != 'macOS'
+        run: >
+          python -m PyInstaller --clean --noconfirm --windowed --onefile --name pdf-imposer-gui
+          src/pdf_imposer/gui.py
+      - name: Build the macOS application bundle
+        if: runner.os == 'macOS'
+        run: >
+          python -m PyInstaller --clean --noconfirm --windowed --onedir
+          --distpath dist/gui --name PDF-Imposer
+          --osx-bundle-identifier com.github.kmr-gks.pdf-imposer src/pdf_imposer/gui.py
       - name: Package the executable and license notices
         run: python packaging/release.py --target ${{ matrix.target }}
       - name: Test all PDF commands through the bundled executable
         env:
           PDF_IMPOSER_EXECUTABLE_DIR: dist/smoke
         run: python -m pytest -v tests/test_cli.py
+      - name: Test the desktop window and packaged launcher
+        if: runner.os != 'Linux'
+        env:
+          PDF_IMPOSER_EXECUTABLE_DIR: dist/smoke
+        run: python -m pytest -v tests/test_gui.py
+      - name: Test the desktop window and packaged launcher under Xvfb
+        if: runner.os == 'Linux'
+        env:
+          PDF_IMPOSER_EXECUTABLE_DIR: dist/smoke
+        run: xvfb-run -a python -m pytest -v tests/test_gui.py
       - uses: actions/upload-artifact@v4
         with:
           name: pdf-imposer-${{ matrix.target }}
@@ -108,7 +134,7 @@ jobs:
         run: |
           sha256sum pdf-imposer-* > SHA256SUMS
           cat > release-notes.md <<EOF
-          Download the archive for your OS and CPU, extract it, and run pdf-imposer (pdf-imposer.exe on Windows). Python and pipx are not required.
+          Download and extract the archive for your OS and CPU. Open pdf-imposer-gui.exe on Windows, PDF-Imposer.app on macOS, or run ./pdf-imposer-gui on Linux. Use pdf-imposer (pdf-imposer.exe on Windows) for command-line processing. Python and pipx are not required.
 
           The standalone distributions ship PyMuPDF and MuPDF under GNU AGPL v3. The original project source is also available under MIT.
 

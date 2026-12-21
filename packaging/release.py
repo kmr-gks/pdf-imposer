@@ -24,6 +24,12 @@ def archive_binary(target):
     with TemporaryDirectory() as directory:
         staging = Path(directory)
         shutil.copy2(executable, staging)
+        if sys.platform == "darwin":
+            bundle = "PDF-Imposer.app"
+            shutil.copytree(DIST / "gui" / bundle, staging / bundle, symlinks=True)
+        else:
+            gui = "pdf-imposer-gui.exe" if is_windows else "pdf-imposer-gui"
+            shutil.copy2(DIST / gui, staging)
         shutil.copy2(ROOT / "LICENSE", staging)
         licenses = staging / "licenses"
         licenses.mkdir()
@@ -45,6 +51,11 @@ def archive_binary(target):
             f"https://raw.githubusercontent.com/python/cpython/v{PYTHON_VERSION}/LICENSE",
             licenses / "python-LICENSE.txt",
         )
+        for toolkit in ("tcl", "tk"):
+            urlretrieve(
+                f"https://raw.githubusercontent.com/tcltk/{toolkit}/core-8-6-15/license.terms",
+                licenses / f"{toolkit}-LICENSE.txt",
+            )
         (staging / "NOTICE.txt").write_text(
             "This standalone distribution includes PyMuPDF and MuPDF under GNU AGPL v3.\n"
             "See licenses/pymupdf-COPYING for the license text and download the matching\n"

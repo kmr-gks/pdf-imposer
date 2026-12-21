@@ -1,7 +1,6 @@
 """Command-line interface for PDF Imposer."""
 
 import sys
-from io import BytesIO
 from pathlib import Path
 
 import click
@@ -10,25 +9,14 @@ from . import __version__
 from .blank import insert_blank_pages
 from .booklet_pdf import create_booklet_pdf
 from .crop import crop_pdf
+from .processing import default_output_path, process_auto
 
 
 @click.group()
 @click.version_option(version=__version__)
 def main():
-    """PDF Imposer - Optimize PDFs for printing on macOS and Windows."""
+    """PDF Imposer - Optimize PDFs for printing."""
     pass
-
-
-def _default_output_path(input_pdf: str, suffix: str) -> str:
-    p = Path(input_pdf)
-    # input.pdf -> input-<suffix>.pdf
-    # if output file already exists, try input-<suffix>-1.pdf, input-<suffix>-2.pdf, etc.
-    output_path = p.with_name(f"{p.stem}-{suffix}{p.suffix or '.pdf'}")
-    exist_file_counter = 1
-    while output_path.exists():
-        output_path = p.with_name(f"{p.stem}-{suffix}-{exist_file_counter}{p.suffix or '.pdf'}")
-        exist_file_counter += 1
-    return str(output_path)
 
 
 def _echo(message: str, *, err: bool = False) -> None:
@@ -57,7 +45,7 @@ def crop(input_pdf, output_pdf, margin):
     the PDF to remove unnecessary white space, while preserving a small margin.
     """
     if output_pdf is None:
-        output_pdf = _default_output_path(input_pdf, "cropped")
+        output_pdf = str(default_output_path(Path(input_pdf), "cropped"))
     try:
         _echo(f"Cropping {input_pdf}...")
         crop_pdf(input_pdf, output_pdf, margin=margin)
@@ -79,7 +67,7 @@ def booklet(input_pdf, output_pdf):
     in the correct sequence.
     """
     if output_pdf is None:
-        output_pdf = _default_output_path(input_pdf, "booklet")
+        output_pdf = str(default_output_path(Path(input_pdf), "booklet"))
     try:
         _echo(f"Creating booklet from {input_pdf}...")
         create_booklet_pdf(input_pdf, output_pdf)
@@ -103,7 +91,7 @@ def blank(input_pdf, output_pdf):
     when printing as a booklet.
     """
     if output_pdf is None:
-        output_pdf = _default_output_path(input_pdf, "blank")
+        output_pdf = str(default_output_path(Path(input_pdf), "blank"))
 
     try:
         _echo(f"Inserting blank pages into {input_pdf}...")
@@ -131,18 +119,12 @@ def auto(input_pdf, output_pdf, margin):
     creating an optimized PDF ready for booklet-style printing.
     """
     if output_pdf is None:
-        output_pdf = _default_output_path(input_pdf, "auto")
+        output_pdf = str(default_output_path(Path(input_pdf), "auto"))
 
     try:
         _echo(f"Processing {input_pdf}...")
-        with BytesIO() as cropped_pdf:
-            _echo("Step 1: Cropping...")
-            crop_pdf(input_pdf, cropped_pdf, margin=margin)
-
-            _echo("Step 2: Creating booklet...")
-            cropped_pdf.seek(0)
-            create_booklet_pdf(cropped_pdf, output_pdf)
-
+        _echo("Step 1: Cropping...")
+        process_auto(input_pdf, output_pdf, margin, lambda: _echo("Step 2: Creating booklet..."))
         _echo(f"Processed PDF saved to {output_pdf}")
     except Exception as e:
         _echo(f"Error: {e}", err=True)
