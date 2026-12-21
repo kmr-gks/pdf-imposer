@@ -11,8 +11,9 @@ import fitz
 import pytest
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def desktop():
+    # Use one Tcl interpreter for the window, as the packaged application does.
     toolkit = pytest.importorskip("tkinter")
     from pdf_imposer.gui import PdfImposerWindow
 
