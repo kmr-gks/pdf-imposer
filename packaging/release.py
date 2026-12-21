@@ -26,7 +26,7 @@ def archive_binary(target):
         shutil.copy2(executable, staging)
         if sys.platform == "darwin":
             bundle = "PDF-Imposer.app"
-            shutil.copytree(DIST / bundle, staging / bundle, symlinks=True)
+            shutil.copytree(DIST / "gui" / bundle, staging / bundle, symlinks=True)
         else:
             gui = "pdf-imposer-gui.exe" if is_windows else "pdf-imposer-gui"
             shutil.copy2(DIST / gui, staging)

@@ -70,7 +70,8 @@ jobs:
       - name: Build the macOS application bundle
         if: runner.os == 'macOS'
         run: >
-          python -m PyInstaller --clean --noconfirm --windowed --onedir --name PDF-Imposer
+          python -m PyInstaller --clean --noconfirm --windowed --onedir
+          --distpath dist/gui --name PDF-Imposer
           --osx-bundle-identifier com.github.kmr-gks.pdf-imposer src/pdf_imposer/gui.py
       - name: Package the executable and license notices
         run: python packaging/release.py --target ${{ matrix.target }}
