@@ -1,0 +1,7 @@
+# PyMuPDF 1.28.2 supplies native wheels for all six release targets.
+pymupdf==1.28.2
+pypdf==7.4.2
+click==8.5.1
+colorama==0.4.6; sys_platform == "win32"
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
