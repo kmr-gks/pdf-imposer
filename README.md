@@ -11,9 +11,37 @@ A command-line tool to optimize PDFs for printing on Windows, macOS, and Linux. 
 
 ## Installation
 
-Use [pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html) to install `pdf-imposer` on your PATH. Install Git before running the GitHub install command below.
+### Standalone download
 
-### Windows (PowerShell)
+Download the archive for your OS and CPU from [GitHub Releases](https://github.com/kmr-gks/pdf-imposer/releases). These builds include Python.
+
+| OS | Intel or AMD (64-bit) | ARM (64-bit) |
+| --- | --- | --- |
+| Windows | `pdf-imposer-windows-x86_64.zip` | `pdf-imposer-windows-arm64.zip` |
+| macOS | `pdf-imposer-macos-x86_64.tar.gz` | `pdf-imposer-macos-arm64.tar.gz` |
+| Linux (glibc, Ubuntu 22.04 or newer) | `pdf-imposer-linux-x86_64.tar.gz` | `pdf-imposer-linux-arm64.tar.gz` |
+
+Extract the archive, open a terminal in the extracted folder, and pass the path to your PDF.
+
+Windows PowerShell:
+
+```powershell
+.\pdf-imposer.exe booklet "C:\path\to\file.pdf"
+```
+
+macOS or Linux:
+
+```sh
+./pdf-imposer booklet "/path/to/file.pdf"
+```
+
+Add the extracted folder to your PATH to run `pdf-imposer booklet file.pdf` from any directory. macOS builds lack Developer ID signing and notarization, so Gatekeeper may require you to approve the executable on its first run. See [Apple's instructions for opening an app](https://support.apple.com/en-us/102445).
+
+### Install with pipx
+
+Use [pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html) to install `pdf-imposer` on your PATH from source. Install Git before running the GitHub install command below.
+
+#### Windows (PowerShell)
 
 With 64-bit Python 3 installed, run:
 
@@ -22,14 +50,14 @@ py -m pip install --user pipx
 py -m pipx ensurepath
 ```
 
-### macOS
+#### macOS
 
 ```sh
 brew install pipx
 pipx ensurepath
 ```
 
-### Linux
+#### Linux
 
 On Debian and Ubuntu releases that package pipx, use the following commands. For other distributions, see the [pipx installation guide](https://pipx.pypa.io/stable/how-to/install-pipx.html#linux).
 
@@ -38,7 +66,7 @@ sudo apt install pipx
 pipx ensurepath
 ```
 
-### Install and run
+#### Install and run
 
 Open a new terminal so the updated PATH takes effect. This command works in PowerShell and in macOS and Linux terminals:
 
@@ -143,6 +171,8 @@ ruff format --check .
 
 ## Requirements
 
+For installations from source:
+
 - Python >= 3.8
 - PyMuPDF >= 1.23.0
 - pypdf >= 3.0.0
@@ -150,4 +180,13 @@ ruff format --check .
 
 ## License
 
-MIT License - see LICENSE file for details.
+The project source is available under the MIT License. See [LICENSE](LICENSE).
+Standalone distributions include PyMuPDF and MuPDF under GNU AGPL v3, with the
+corresponding source and build scripts available alongside the binaries.
+
+## Publishing a release
+
+Push a version tag such as `v0.1.0` to trigger the standalone release workflow. It
+builds and tests all six archives before publishing them with SHA-256 checksums
+and a corresponding-source archive. The workflow can also be run manually to
+build and test artifacts before tagging.

@@ -1,7 +1,9 @@
 """Exercise the installed CLI with real PDF files on each CI platform."""
 
+import os
 import shutil
 import subprocess
+from pathlib import Path
 
 import fitz
 import pytest
@@ -14,8 +16,10 @@ import pytest
 def test_cli_accepts_paths_with_spaces_and_japanese(
     tmp_path, monkeypatch, command, suffix, page_count
 ):
-    launcher = shutil.which("pdf-imposer")
+    executable_dir = os.environ.get("PDF_IMPOSER_EXECUTABLE_DIR")
+    launcher = shutil.which("pdf-imposer", path=executable_dir)
     assert launcher is not None, "Install pdf-imposer and add its launcher to PATH before testing"
+    launcher = Path(launcher).resolve()
     folder = tmp_path / "印刷 資料"
     folder.mkdir()
     source = folder / "入力 ファイル.pdf"
