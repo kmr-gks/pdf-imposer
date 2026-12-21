@@ -51,7 +51,8 @@ jobs:
           python-version-file: packaging/python-version.txt
           architecture: ${{ matrix.architecture }}
       - name: Install build and test dependencies
-        run: python -m pip install --only-binary=:all: -r packaging/requirements.txt ".[dev]"
+        run: >
+          python -m pip install --only-binary=:all: -r packaging/requirements.txt ".[dev]"
       - name: Freeze the CLI with its Python runtime
         run: >
           python -m PyInstaller --clean --noconfirm --onefile --name pdf-imposer

@@ -35,7 +35,7 @@ macOS or Linux:
 ./pdf-imposer booklet "/path/to/file.pdf"
 ```
 
-Add the extracted folder to your PATH to run `pdf-imposer booklet file.pdf` from any directory. On macOS, the release build has no Developer ID signature or notarization and may be blocked by Gatekeeper.
+Add the extracted folder to your PATH to run `pdf-imposer booklet file.pdf` from any directory. macOS builds lack Developer ID signing and notarization, so Gatekeeper may require you to approve the executable on its first run. See [Apple's instructions for opening an app](https://support.apple.com/en-us/102445).
 
 ### Install with pipx
 
