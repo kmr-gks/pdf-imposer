@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdf-imposer"
-version = "0.1.0"
-description = "A Python tool to optimize PDFs for printing on macOS and Windows"
+version = "0.2.0"
+description = "A tool to optimize PDFs for printing on Windows, macOS, and Linux"
 readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "MIT"}
@@ -26,6 +26,9 @@ dev = [
 
 [project.scripts]
 pdf-imposer = "pdf_imposer.cli:main"
+
+[project.gui-scripts]
+pdf-imposer-gui = "pdf_imposer.gui:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

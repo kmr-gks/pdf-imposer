@@ -21,7 +21,19 @@ Download the archive for your OS and CPU from [GitHub Releases](https://github.c
 | macOS | `pdf-imposer-macos-x86_64.tar.gz` | `pdf-imposer-macos-arm64.tar.gz` |
 | Linux (glibc, Ubuntu 22.04 or newer) | `pdf-imposer-linux-x86_64.tar.gz` | `pdf-imposer-linux-arm64.tar.gz` |
 
-Extract the archive, open a terminal in the extracted folder, and pass the path to your PDF.
+Extract the archive and launch the desktop app for your system.
+
+| OS | Open the desktop app |
+| --- | --- |
+| Windows | Double-click `pdf-imposer-gui.exe`. |
+| macOS | Double-click `PDF-Imposer.app`. |
+| Linux | Run `./pdf-imposer-gui` from a terminal in your desktop session. |
+
+Choose an input PDF, select **Booklet**, **Crop margins**, **Insert blank pages**, or **Crop and make booklet**, then click **Process PDF**. By default, the result is saved next to the input. Use **Browse…** next to **Output PDF** to change the destination.
+
+#### Standalone command line
+
+Open a terminal in the extracted folder and pass the path to your PDF.
 
 Windows PowerShell:
 
@@ -75,6 +87,9 @@ pipx install git+https://github.com/kmr-gks/pdf-imposer.git
 ```
 
 After installation, run `pdf-imposer --help` or use the commands below from any directory.
+Run `pdf-imposer-gui` to open the desktop window. For this installation method,
+your Python must include Tkinter. On Linux it is often available as
+`python3-tk` from the system package manager.
 
 ## Usage
 
@@ -187,6 +202,6 @@ corresponding source and build scripts available alongside the binaries.
 ## Publishing a release
 
 Push a version tag such as `v0.1.0` to trigger the standalone release workflow. It
-builds and tests all six archives before publishing them with SHA-256 checksums
+builds and tests the desktop and command-line launchers in all six archives before publishing them with SHA-256 checksums
 and a corresponding-source archive. The workflow can also be run manually to
 build and test artifacts before tagging.
