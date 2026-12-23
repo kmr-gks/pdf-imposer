@@ -123,7 +123,8 @@ class PdfImposerWindow:
         ttk.Label(panel, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12))
         path_box = ttk.Frame(panel)
         path_box.grid(row=row, column=1, sticky="ew", pady=5)
-        entry = ttk.Entry(path_box, textvariable=variable, state="readonly", width=34)
+        # Older Tk releases can report stale scroll bounds for themed entries after a text change.
+        entry = tk.Entry(path_box, textvariable=variable, state="readonly", width=34)
         entry.pack(fill="x")
         scrollbar = ttk.Scrollbar(path_box, orient="horizontal", command=entry.xview)
         scrollbar.pack(fill="x")
