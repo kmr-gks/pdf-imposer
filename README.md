@@ -18,22 +18,22 @@ Download the archive for your OS and CPU from [GitHub Releases](https://github.c
 | OS | Intel or AMD (64-bit) | ARM (64-bit) |
 | --- | --- | --- |
 | Windows | `pdf-imposer-windows-x86_64.zip` | `pdf-imposer-windows-arm64.zip` |
-| macOS | `pdf-imposer-macos-x86_64.tar.gz` | `pdf-imposer-macos-arm64.tar.gz` |
+| macOS | `pdf-imposer-macos-universal.dmg` | `pdf-imposer-macos-universal.dmg` |
 | Linux (glibc, Ubuntu 22.04 or newer) | `pdf-imposer-linux-x86_64.tar.gz` | `pdf-imposer-linux-arm64.tar.gz` |
 
-Extract the archive and launch the desktop app for your system.
+Open the download and launch the desktop app for your system.
 
 | OS | Open the desktop app |
 | --- | --- |
 | Windows | Double-click `pdf-imposer-gui.exe`. |
-| macOS | Double-click `PDF-Imposer.app`. |
+| macOS | Open the DMG, drag `PDF-Imposer.app` to **Applications**, then open the app. The same DMG works on Intel and Apple Silicon. |
 | Linux | Run `./pdf-imposer-gui` from a terminal in your desktop session. |
 
-Choose an input PDF, select **Booklet**, **Crop margins**, **Insert blank pages**, or **Crop and make booklet**, then click **Process PDF**. By default, the result is saved next to the input. Use **Browse…** next to **Output PDF** to change the destination.
+Drop one PDF onto the input field or the drop area, or select it with **Browse…**. Choose an operation and click **Process PDF**. By default, the result is saved next to the input. Use **Browse…** next to **Output PDF** to change the destination. The input and output fields have horizontal scrollbars for long paths.
 
 #### Standalone command line
 
-Open a terminal in the extracted folder and pass the path to your PDF.
+Open a terminal in the extracted folder or the mounted macOS disk image and pass the path to your PDF.
 
 Windows PowerShell:
 
@@ -202,6 +202,6 @@ corresponding source and build scripts available alongside the binaries.
 ## Publishing a release
 
 Push a version tag such as `v0.1.0` to trigger the standalone release workflow. It
-builds and tests the desktop and command-line launchers in all six archives before publishing them with SHA-256 checksums
+builds and tests the desktop and command-line launchers on all six OS and CPU combinations before publishing them with SHA-256 checksums
 and a corresponding-source archive. The workflow can also be run manually to
 build and test artifacts before tagging.
