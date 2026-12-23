@@ -31,10 +31,7 @@ jobs:
           - target: windows-arm64
             runner: windows-11-arm
             architecture: arm64
-          - target: macos-x86_64
-            runner: macos-15-intel
-            architecture: x64
-          - target: macos-arm64
+          - target: macos-universal
             runner: macos-15
             architecture: arm64
           - target: linux-x86_64
@@ -48,8 +45,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version-file: packaging/python-version.txt
+          # Windows ARM64 TkDND requires Tcl/Tk 9.
+          python-version-file: ${{ matrix.target == 'windows-arm64' && 'packaging/python-windows-arm64-version.txt' || 'packaging/python-version.txt' }}
           architecture: ${{ matrix.architecture }}
+      - name: Set up universal Python and PyMuPDF
+        if: runner.os == 'macOS'
+        run: bash packaging/macos-universal.sh
       - name: Install the desktop runtime and virtual display on Linux
         if: runner.os == 'Linux'
         run: |
@@ -59,9 +60,15 @@ jobs:
         run: >
           python -m pip install --only-binary=:all: -r packaging/requirements.txt ".[dev]"
       - name: Freeze the CLI with its Python runtime
+        if: runner.os != 'macOS'
         run: >
           python -m PyInstaller --clean --noconfirm --onefile --name pdf-imposer
           src/pdf_imposer/__main__.py
+      - name: Freeze the universal macOS CLI
+        if: runner.os == 'macOS'
+        run: >
+          python -m PyInstaller --clean --noconfirm --onefile --target-arch universal2
+          --name pdf-imposer src/pdf_imposer/__main__.py
       - name: Build the desktop executable
         if: runner.os != 'macOS'
         run: >
@@ -70,17 +77,18 @@ jobs:
       - name: Build the macOS application bundle
         if: runner.os == 'macOS'
         run: >
-          python -m PyInstaller --clean --noconfirm --windowed --onedir
+          python -m PyInstaller --clean --noconfirm --windowed --onedir --target-arch universal2
           --distpath dist/gui --name PDF-Imposer
           --osx-bundle-identifier com.github.kmr-gks.pdf-imposer src/pdf_imposer/gui.py
       - name: Package the executable and license notices
         run: python packaging/release.py --target ${{ matrix.target }}
       - name: Test all PDF commands through the bundled executable
+        if: runner.os != 'macOS'
         env:
           PDF_IMPOSER_EXECUTABLE_DIR: dist/smoke
         run: python -m pytest -v tests/test_cli.py
       - name: Test the desktop window and packaged launcher
-        if: runner.os != 'Linux'
+        if: runner.os == 'Windows'
         env:
           PDF_IMPOSER_EXECUTABLE_DIR: dist/smoke
         run: python -m pytest -v tests/test_gui.py
@@ -95,7 +103,43 @@ jobs:
           path: |
             dist/pdf-imposer-*.zip
             dist/pdf-imposer-*.tar.gz
+            dist/pdf-imposer-*.dmg
           if-no-files-found: error
+
+  macos-test:
+    name: Test the universal installer on macOS ${{ matrix.architecture }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            architecture: x64
+          - runner: macos-15
+            architecture: arm64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: packaging/python-version.txt
+          architecture: ${{ matrix.architecture }}
+      - name: Install test dependencies
+        run: >
+          python -m pip install --only-binary=:all: -r packaging/requirements.txt ".[dev]"
+      - uses: actions/download-artifact@v4
+        with:
+          name: pdf-imposer-macos-universal
+          path: dist
+      - name: Mount and test the installer
+        run: |
+          mount="$RUNNER_TEMP/pdf-imposer-mounted"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/pdf-imposer-macos-universal.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          lipo "$mount/pdf-imposer" -verify_arch x86_64 arm64
+          lipo "$mount/PDF-Imposer.app/Contents/MacOS/PDF-Imposer" -verify_arch x86_64 arm64
+          PDF_IMPOSER_EXECUTABLE_DIR="$mount" python -m pytest -v tests/test_cli.py tests/test_gui.py
 
   sources:
     name: Package corresponding source
@@ -116,7 +160,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build, sources]
+    needs: [build, macos-test, sources]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -134,7 +178,7 @@ jobs:
         run: |
           sha256sum pdf-imposer-* > SHA256SUMS
           cat > release-notes.md <<EOF
-          Download and extract the archive for your OS and CPU. Open pdf-imposer-gui.exe on Windows, PDF-Imposer.app on macOS, or run ./pdf-imposer-gui on Linux. Use pdf-imposer (pdf-imposer.exe on Windows) for command-line processing. Python and pipx are not required.
+          On macOS, mount the universal DMG and drag PDF-Imposer.app to Applications. The same installer works on Intel and Apple Silicon. On Windows or Linux, extract the archive for your CPU and open pdf-imposer-gui.exe or run ./pdf-imposer-gui. Python and pipx are not required.
 
           The standalone distributions ship PyMuPDF and MuPDF under GNU AGPL v3. The original project source is also available under MIT.
 

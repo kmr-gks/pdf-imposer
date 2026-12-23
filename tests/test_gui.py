@@ -76,6 +76,54 @@ def test_window_processes_selected_pdf(desktop, tmp_path, monkeypatch, mode, suf
         assert len(document) == count
 
 
+def test_drop_accepts_one_pdf_with_spaces_and_braces(desktop, tmp_path):
+    root, window = desktop
+    source = tmp_path / "入力 {最終 版}.PDF"
+    source.touch()
+    drop_data = "{" + source.as_posix() + "}"
+    assert window._accept_drop(drop_data)
+    assert window.source == source
+    assert Path(window.input_text.get()) == source
+    assert not window._accept_drop(f"{drop_data} {drop_data}")
+    assert not window._accept_drop("{" + (tmp_path / "missing.pdf").as_posix() + "}")
+    assert window.source == source
+    root.update()
+
+
+def test_tcl_drop_parsing_preserves_the_pdf_path(tmp_path):
+    toolkit = pytest.importorskip("tkinter")
+    from pdf_imposer.gui import _dropped_pdf
+
+    interpreter = toolkit.Tcl()
+    source = tmp_path / "入力 {最終 版}.PDF"
+    source.touch()
+    drop_data = "{" + source.as_posix() + "}"
+    assert _dropped_pdf(interpreter, drop_data) == source
+    assert _dropped_pdf(interpreter, f"{drop_data} {drop_data}") is None
+    assert _dropped_pdf(interpreter, "{") is None
+    assert _dropped_pdf(interpreter, "{" + (tmp_path / "missing.pdf").as_posix() + "}") is None
+
+
+def test_both_path_fields_can_scroll_to_the_end(desktop, tmp_path):
+    root, window = desktop
+    source = tmp_path / ("long-name-" * 12 + "final.pdf")
+    window._set_input(source)
+    root.update()
+
+    for entry in (window.input_entry, window.output_entry):
+        start, end = entry.xview()
+        assert start > 0
+        assert end == 1.0
+        entry.xview_moveto(0)
+        root.update()
+        start, end = entry.xview()
+        assert start == 0
+        assert end < 1.0
+        entry.xview_moveto(1)
+        root.update()
+        assert entry.xview()[1] == 1.0
+
+
 def test_packaged_gui_opens_its_window():
     executable_dir = os.environ.get("PDF_IMPOSER_EXECUTABLE_DIR")
     if not executable_dir:

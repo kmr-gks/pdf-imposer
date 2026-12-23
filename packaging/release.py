@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import platform
 import shutil
 import subprocess
 import sys
@@ -14,11 +15,16 @@ from urllib.request import urlopen, urlretrieve
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 REQUIREMENTS = ROOT / "packaging" / "requirements.txt"
-PYTHON_VERSION = (ROOT / "packaging" / "python-version.txt").read_text().strip()
-RUNTIME_PACKAGES = ("pymupdf", "pypdf", "click", "colorama")
+PYTHON_VERSIONS = (
+    "python-version.txt",
+    "python-windows-arm64-version.txt",
+)
+RUNTIME_PACKAGES = ("pymupdf", "pypdf", "click", "tkinterdnd2")
 
 
 def archive_binary(target):
+    import tkinter
+
     is_windows = sys.platform == "win32"
     executable = DIST / ("pdf-imposer.exe" if is_windows else "pdf-imposer")
     with TemporaryDirectory() as directory:
@@ -34,7 +40,7 @@ def archive_binary(target):
         licenses = staging / "licenses"
         licenses.mkdir()
 
-        for name in RUNTIME_PACKAGES if is_windows else RUNTIME_PACKAGES[:-1]:
+        for name in RUNTIME_PACKAGES + (("colorama",) if is_windows else ()):
             package = distribution(name)
             license_files = [
                 path
@@ -47,15 +53,21 @@ def archive_binary(target):
             for path in license_files:
                 shutil.copy2(package.locate_file(path), licenses / f"{name}-{path.name}")
 
+        python_version = platform.python_version()
         urlretrieve(
-            f"https://raw.githubusercontent.com/python/cpython/v{PYTHON_VERSION}/LICENSE",
+            f"https://raw.githubusercontent.com/python/cpython/v{python_version}/LICENSE",
             licenses / "python-LICENSE.txt",
         )
+        tk_license_ref = "core-9-0-0" if tkinter.TkVersion >= 9 else "core-8-6-15"
         for toolkit in ("tcl", "tk"):
             urlretrieve(
-                f"https://raw.githubusercontent.com/tcltk/{toolkit}/core-8-6-15/license.terms",
+                f"https://raw.githubusercontent.com/tcltk/{toolkit}/{tk_license_ref}/license.terms",
                 licenses / f"{toolkit}-LICENSE.txt",
             )
+        urlretrieve(
+            "https://raw.githubusercontent.com/petasis/tkdnd/tkdnd-release-test-v2.9.5/license.terms",
+            licenses / "tkdnd-LICENSE.txt",
+        )
         (staging / "NOTICE.txt").write_text(
             "This standalone distribution includes PyMuPDF and MuPDF under GNU AGPL v3.\n"
             "See licenses/pymupdf-COPYING for the license text and download the matching\n"
@@ -63,11 +75,32 @@ def archive_binary(target):
             "The original pdf-imposer source also remains available under the MIT License.\n",
             encoding="utf-8",
         )
-        archive_format = "zip" if is_windows else "gztar"
-        archive = shutil.make_archive(str(DIST / f"pdf-imposer-{target}"), archive_format, staging)
-
-    # Test the files extracted from the archive, with their distributed permissions.
-    shutil.unpack_archive(archive, DIST / "smoke")
+        if sys.platform == "darwin":
+            (staging / "Applications").symlink_to("/Applications")
+            subprocess.run(
+                [
+                    "hdiutil",
+                    "create",
+                    "-ov",
+                    "-fs",
+                    "HFS+",
+                    "-format",
+                    "UDZO",
+                    "-volname",
+                    "PDF Imposer",
+                    "-srcfolder",
+                    str(staging),
+                    str(DIST / f"pdf-imposer-{target}.dmg"),
+                ],
+                check=True,
+            )
+        else:
+            archive_format = "zip" if is_windows else "gztar"
+            archive = shutil.make_archive(
+                str(DIST / f"pdf-imposer-{target}"), archive_format, staging
+            )
+            # Test the files extracted from the archive, with their distributed permissions.
+            shutil.unpack_archive(archive, DIST / "smoke")
 
 
 def archive_sources():
@@ -107,11 +140,13 @@ def archive_sources():
         mupdf_version = versions["pymupdf"]
         mupdf_name = f"mupdf-{mupdf_version}-source.tar.gz"
         urlretrieve(f"https://mupdf.com/downloads/archive/{mupdf_name}", staging / mupdf_name)
-        cpython_name = f"Python-{PYTHON_VERSION}.tar.xz"
-        urlretrieve(
-            f"https://www.python.org/ftp/python/{PYTHON_VERSION}/{cpython_name}",
-            staging / cpython_name,
-        )
+        for filename in PYTHON_VERSIONS:
+            python_version = (ROOT / "packaging" / filename).read_text().strip()
+            cpython_name = f"Python-{python_version}.tar.xz"
+            urlretrieve(
+                f"https://www.python.org/ftp/python/{python_version}/{cpython_name}",
+                staging / cpython_name,
+            )
         shutil.make_archive(str(DIST / "pdf-imposer-corresponding-source"), "gztar", staging)
 
 
