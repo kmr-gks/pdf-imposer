@@ -137,8 +137,8 @@ jobs:
           mkdir -p "$mount"
           hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/pdf-imposer-macos-universal.dmg
           trap 'hdiutil detach "$mount"' EXIT
-          lipo -verify_arch x86_64 arm64 "$mount/pdf-imposer"
-          lipo -verify_arch x86_64 arm64 "$mount/PDF-Imposer.app/Contents/MacOS/PDF-Imposer"
+          lipo "$mount/pdf-imposer" -verify_arch x86_64 arm64
+          lipo "$mount/PDF-Imposer.app/Contents/MacOS/PDF-Imposer" -verify_arch x86_64 arm64
           PDF_IMPOSER_EXECUTABLE_DIR="$mount" python -m pytest -v tests/test_cli.py tests/test_gui.py
 
   sources:

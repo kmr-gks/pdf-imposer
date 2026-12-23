@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # setup-python provides the python.org universal2 build on macOS.
-lipo -verify_arch x86_64 arm64 "$(python -c 'import os, sys; print(os.path.realpath(sys.executable))')"
+lipo "$(python -c 'import os, sys; print(os.path.realpath(sys.executable))')" -verify_arch x86_64 arm64
 venv="$RUNNER_TEMP/python-universal"
 python -m venv "$venv"
 python="$venv/bin/python"
